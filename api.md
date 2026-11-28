@@ -1,6 +1,6 @@
 # Client-server API
 
-Transport: a single WebSocket at `ws://<host>:8765/`. Every message is one JSON object with a `type` field. The same port serves the client over plain HTTP (`/` and `/dist/main.js`); there is no other HTTP API.
+Transport: a single WebSocket at the same address the page was loaded from (`ws://` or `wss://`; the server listens on port 8765). Every message is one JSON object with a `type` field. The same port serves the client over plain HTTP (`/` and `/dist/main.js`); there is no other HTTP API.
 
 ## Types
 

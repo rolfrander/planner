@@ -90,7 +90,10 @@ function onMessage(msg: any): void {
 
 function connect(): void {
   state = "CONNECTING";
-  ws = new WebSocket(`ws://${location.host}/`);
+  // Same address the page came from, so it works behind proxies and https (wss).
+  const url = new URL(".", location.href);
+  url.protocol = url.protocol.replace("http", "ws");
+  ws = new WebSocket(url);
   ws.onopen = () => {
     send({ type: "hello", id });
     state = "WAIT_STATE";
