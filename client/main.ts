@@ -13,6 +13,7 @@ let state: "CONNECTING" | "WAIT_STATE" | "RESTORING" | "SYNCED" | "RESYNC" | "DI
 
 const nameInput = document.getElementById("name") as HTMLInputElement;
 const cal = document.getElementById("cal") as HTMLTableElement;
+const best = document.getElementById("best") as HTMLOListElement;
 
 function send(msg: object): void {
   ws.send(JSON.stringify(msg));
@@ -74,6 +75,25 @@ function render(): void {
     cell.onclick = () => {
       if (state === "SYNCED") send({ type: "set_avail", date, value: (own + 1) % 3 });
     };
+  }
+  renderBest();
+}
+
+// Best dates first: most yes+maybe, then most yes, then earliest. Only dates with at least one vote.
+function renderBest(): void {
+  const names = (d: string, v: number) =>
+    Object.values(model.users).filter((u) => u.avail[d] === v).map((u) => u.name || "(no name)");
+  const rows = days()
+    .map((d) => ({ d, yes: names(iso(d), 2), maybe: names(iso(d), 1) }))
+    .filter((r) => r.yes.length + r.maybe.length > 0)
+    .sort((a, b) => b.yes.length + b.maybe.length - (a.yes.length + a.maybe.length) || b.yes.length - a.yes.length)
+    .slice(0, 10);
+  best.innerHTML = "";
+  for (const r of rows) {
+    const li = best.appendChild(document.createElement("li"));
+    li.appendChild(document.createElement("b")).textContent = r.d.toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" });
+    if (r.yes.length) li.appendChild(document.createElement("div")).textContent = `Yes: ${r.yes.join(", ")}`;
+    if (r.maybe.length) li.appendChild(document.createElement("div")).textContent = `Maybe: ${r.maybe.join(", ")}`;
   }
 }
 
