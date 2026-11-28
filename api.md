@@ -132,3 +132,9 @@ stateDiagram-v2
 ## Errors
 
 There are no error messages. On any invalid input (not JSON, unknown `type`, missing or ill-typed field, bad date or value, message before `hello`) the server closes the connection with code 1008. The client reconnects as usual.
+
+## Admin page
+
+`GET /admin` (plain HTTP, no auth) lists every user: name, first 8 characters of the id, number of yes and maybe votes, and the time of the last change. Each row has a delete link, `GET /admin?delete=<id>`. It removes the user, increments `seq`, broadcasts `state` to all clients and redirects back to `/admin`.
+
+If the deleted user still has a tab open, that tab applies the `state` like any other, which leaves it with an empty user and saves that to `mine`, so nothing gets restored. Its next `set_name` or `set_avail` creates the user again.
