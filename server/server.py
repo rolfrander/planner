@@ -109,7 +109,11 @@ async def serve_client(ws: ServerConnection) -> None:
 
 CLIENT = Path(__file__).parent.parent / "client"
 # Fixed list instead of mapping paths to files, so nothing outside these can be requested.
-FILES = {"/": ("index.html", "text/html"), "/dist/main.js": ("dist/main.js", "text/javascript")}
+FILES = {
+    "/": ("index.html", "text/html"),
+    "/dist/main.js": ("dist/main.js", "text/javascript"),
+    "/kebab.jpg": ("kebab.jpg", "image/jpeg"),
+}
 
 
 def admin(ws: ServerConnection, query: str) -> Response:

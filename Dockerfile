@@ -9,7 +9,7 @@ FROM python:3.13-slim
 RUN pip install --no-cache-dir websockets==17.4
 WORKDIR /app
 COPY server/ server/
-COPY --from=build /app/client/index.html client/
+COPY --from=build /app/client/index.html /app/client/kebab.jpg client/
 COPY --from=build /app/client/dist/ client/dist/
 EXPOSE 8765
 CMD ["python", "server/server.py"]
