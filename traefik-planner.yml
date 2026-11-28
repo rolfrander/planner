@@ -1,0 +1,27 @@
+# Traefik dynamic (file provider) config: https://www.folkestad-naess.name/planner -> http://hall:8201/
+http:
+  routers:
+    planner:
+      rule: "Host(`www.folkestad-naess.name`) && PathPrefix(`/planner`)"
+      entryPoints: [websecure]
+      tls:
+        certResolver: letsencrypt
+      middlewares: [planner-slash, planner-strip]
+      service: planner
+
+  middlewares:
+    # The page uses relative URLs (dist/main.js, the WebSocket, admin links), so it must be loaded as /planner/.
+    planner-slash:
+      redirectRegex:
+        regex: "^(https://[^/]+/planner)$"
+        replacement: "${1}/"
+        permanent: true
+    planner-strip:
+      stripPrefix:
+        prefixes: ["/planner"]
+
+  services:
+    planner:
+      loadBalancer:
+        servers:
+          - url: "http://hall:8201/"

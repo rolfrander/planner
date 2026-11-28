@@ -121,14 +121,14 @@ def admin(ws: ServerConnection, query: str) -> Response:
             del users[delete[0]], updated[delete[0]]
             seq += 1
             websockets.broadcast(clients, state_msg())
-        return Response(303, "See Other", Headers({"Location": "/admin", "Content-Length": "0"}), b"")
+        return Response(303, "See Other", Headers({"Location": "admin", "Content-Length": "0"}), b"")
     rows = ""
     for uid in sorted(users, key=lambda u: updated[u], reverse=True):
         avail = users[uid]["avail"].values()
         rows += (
             f"<tr><td>{html.escape(users[uid]['name']) or '<i>(no name)</i>'}</td><td><code>{html.escape(uid[:8])}</code></td>"
             f"<td>{sum(v == 2 for v in avail)}</td><td>{sum(v == 1 for v in avail)}</td>"
-            f"<td>{updated[uid]:%Y-%m-%d %H:%M}</td><td><a href='/admin?delete={quote(uid, safe="")}' "
+            f"<td>{updated[uid]:%Y-%m-%d %H:%M}</td><td><a href='admin?delete={quote(uid, safe="")}' "
             f"onclick='return confirm(\"Delete this session?\")'>delete</a></td></tr>"
         )
     body = (

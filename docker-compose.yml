@@ -1,0 +1,7 @@
+services:
+  planner:
+    build: .
+    image: planner:latest
+    ports:
+      - "8203:8765"
+    restart: unless-stopped
