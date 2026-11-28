@@ -92,8 +92,12 @@ function renderBest(): void {
   for (const r of rows) {
     const li = best.appendChild(document.createElement("li"));
     li.appendChild(document.createElement("b")).textContent = r.d.toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" });
-    if (r.yes.length) li.appendChild(document.createElement("div")).textContent = `Yes: ${r.yes.join(", ")}`;
-    if (r.maybe.length) li.appendChild(document.createElement("div")).textContent = `Maybe: ${r.maybe.join(", ")}`;
+    for (const [cls, label, who] of [["yes", "Yes", r.yes], ["maybe", "Maybe", r.maybe]] as const) {
+      if (!who.length) continue;
+      const div = li.appendChild(document.createElement("div"));
+      div.className = cls;
+      div.textContent = `${label}: ${who.join(", ")}`;
+    }
   }
 }
 

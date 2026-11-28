@@ -1,30 +1,550 @@
 <!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>Meetup planner</title>
-<style>
-  table { border-collapse: collapse; }
-  body { font-family: sans-serif; }
-  #name { margin-bottom: 12px; padding: 4px; font-size: 16px; }
-  th, td { width: 70px; border: 2px solid #fff; text-align: center; }
-  th { font-weight: normal; color: #666; padding: 4px; }
-  td { height: 50px; cursor: pointer; color: #000; }
-  td small { color: #333; }
-  /* Order matters: later rules win when borders on the same cell have equal width. */
-  th:nth-child(6), td:nth-child(6) { border-left: 4px solid #999; }
-  td.ml { border-left: 4px solid #333; }
-  td.mt { border-top: 4px solid #333; }
-  .out { background: #eee; color: #aaa; cursor: default; }
-  #best li { margin-bottom: 8px; }
-  .v0 { background: #f66; } .v1 { background: #fa3; } .v2 { background: #6c6; }
-</style>
-</head>
-<body>
-<input id="name" placeholder="Your name" maxlength="50">
-<table id="cal"></table>
-<h3>Best dates</h3>
-<ol id="best"></ol>
-<script src="dist/main.js"></script>
-</body>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7f8f3">
+    <title>When can we meet?</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap");
+
+      :root {
+        color-scheme: light;
+        --ink: #18201d;
+        --muted: #69736e;
+        --paper: #ffffff;
+        --canvas: #f7f8f3;
+        --line: #dce1dc;
+        --line-strong: #87938c;
+        --month: #6760a8;
+        --no-bg: #fce5e2;
+        --no-border: #e2a49e;
+        --no-ink: #822f2a;
+        --maybe-bg: #f8d891;
+        --maybe-border: #d69a27;
+        --maybe-ink: #694600;
+        --yes-bg: #b9dfc8;
+        --yes-border: #5fa978;
+        --yes-ink: #175b31;
+        --focus: #4d665a;
+        --shadow: 0 18px 48px rgba(43, 55, 49, 0.09);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        min-height: 100vh;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgba(185, 223, 200, 0.45), transparent 28rem),
+          radial-gradient(circle at 94% 12%, rgba(248, 216, 145, 0.28), transparent 24rem),
+          var(--canvas);
+        font-family: "DM Sans", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .page {
+        width: min(1180px, 100%);
+        margin: 0 auto;
+        padding: 38px clamp(14px, 4vw, 52px) 56px;
+      }
+
+      .masthead {
+        max-width: 720px;
+        margin-bottom: 28px;
+      }
+
+      .eyebrow {
+        display: inline-block;
+        margin: 0 0 10px;
+        color: #507061;
+        font-size: 0.73rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2 {
+        font-family: "Manrope", sans-serif;
+        letter-spacing: -0.035em;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2rem, 6vw, 3.45rem);
+        line-height: 1.02;
+      }
+
+      .intro {
+        max-width: 600px;
+        margin: 14px 0 0;
+        color: var(--muted);
+        font-size: clamp(0.95rem, 2vw, 1.08rem);
+        line-height: 1.6;
+      }
+
+      .identity {
+        display: grid;
+        gap: 8px;
+        max-width: 500px;
+        margin-bottom: 22px;
+      }
+
+      .identity label {
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      #name {
+        width: 100%;
+        height: 58px;
+        padding: 0 18px;
+        border: 1.5px solid #bfc8c2;
+        border-radius: 14px;
+        outline: none;
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 5px 18px rgba(43, 55, 49, 0.06);
+        font: 600 1rem "DM Sans", sans-serif;
+        transition:
+          border-color 150ms ease,
+          box-shadow 150ms ease,
+          background 150ms ease;
+      }
+
+      #name::placeholder {
+        color: #8b948f;
+        font-weight: 500;
+      }
+
+      #name:hover {
+        border-color: #8e9a93;
+        background: #fff;
+      }
+
+      #name:focus {
+        border-color: var(--focus);
+        background: #fff;
+        box-shadow: 0 0 0 4px rgba(77, 102, 90, 0.13);
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      .panel {
+        min-width: 0;
+        padding: clamp(12px, 2.3vw, 24px);
+        border: 1px solid rgba(211, 218, 213, 0.9);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(10px);
+      }
+
+      .panel-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: end;
+        gap: 14px;
+        margin: 0 2px 17px;
+      }
+
+      h2 {
+        margin: 0;
+        font-size: clamp(1.2rem, 3vw, 1.55rem);
+      }
+
+      .hint {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .legend {
+        display: flex;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .legend li {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: #53605a;
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+
+      .swatch {
+        width: 11px;
+        height: 11px;
+        border: 1px solid;
+        border-radius: 3px;
+      }
+
+      .swatch.no {
+        border-color: var(--no-border);
+        background: var(--no-bg);
+      }
+
+      .swatch.maybe {
+        border-color: var(--maybe-border);
+        background: var(--maybe-bg);
+      }
+
+      .swatch.yes {
+        border-color: var(--yes-border);
+        background: var(--yes-bg);
+      }
+
+      #cal {
+        width: 100%;
+        border-spacing: 3px;
+        table-layout: fixed;
+      }
+
+      #cal th {
+        height: 30px;
+        padding: 2px 0 7px;
+        color: #6c7771;
+        font-size: clamp(0.63rem, 2vw, 0.72rem);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-align: center;
+        text-transform: uppercase;
+      }
+
+      #cal td {
+        position: relative;
+        height: clamp(54px, 8vw, 76px);
+        padding: 9px clamp(4px, 1vw, 10px);
+        overflow: hidden;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        vertical-align: top;
+        line-height: 1.15;
+        user-select: none;
+      }
+
+      #cal td b {
+        display: block;
+        overflow: hidden;
+        font-size: clamp(0.72rem, 2vw, 0.92rem);
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      #cal td br {
+        display: none;
+      }
+
+      #cal td small {
+        display: block;
+        margin-top: 7px;
+        font-size: clamp(0.59rem, 1.7vw, 0.72rem);
+        font-weight: 600;
+        opacity: 0.78;
+        white-space: nowrap;
+      }
+
+      #cal td.v0,
+      #cal td.v1,
+      #cal td.v2 {
+        cursor: pointer;
+        transition:
+          filter 120ms ease,
+          transform 120ms ease,
+          box-shadow 120ms ease;
+      }
+
+      #cal td.v0 {
+        border-color: var(--no-border);
+        color: var(--no-ink);
+        background: var(--no-bg);
+        box-shadow: inset 0 -3px 0 rgba(158, 58, 49, 0.17);
+      }
+
+      #cal td.v1 {
+        border-color: var(--maybe-border);
+        color: var(--maybe-ink);
+        background: var(--maybe-bg);
+        box-shadow: inset 0 -5px 0 rgba(145, 92, 0, 0.14);
+      }
+
+      #cal td.v2 {
+        border-color: var(--yes-border);
+        color: var(--yes-ink);
+        background: var(--yes-bg);
+        box-shadow: inset 0 -7px 0 rgba(23, 91, 49, 0.12);
+      }
+
+      #cal td.v0:hover,
+      #cal td.v1:hover,
+      #cal td.v2:hover {
+        z-index: 2;
+        filter: saturate(1.08) brightness(0.98);
+        box-shadow: 0 7px 15px rgba(35, 50, 43, 0.14);
+        transform: translateY(-2px);
+      }
+
+      #cal td.v0:active,
+      #cal td.v1:active,
+      #cal td.v2:active {
+        filter: brightness(0.93);
+        transform: translateY(0) scale(0.97);
+      }
+
+      #cal td.out {
+        color: #adb4b0;
+        background: #f4f5f2;
+        text-align: center;
+        vertical-align: middle;
+        font-size: clamp(0.62rem, 1.8vw, 0.75rem);
+      }
+
+      /* Weekend divider. Month boundaries below intentionally override it. */
+      #cal th:nth-child(6),
+      #cal td:nth-child(6) {
+        border-left: 3px solid var(--line-strong);
+      }
+
+      #cal td.ml {
+        border-left: 4px solid var(--month);
+        border-top-left-radius: 2px;
+        border-bottom-left-radius: 2px;
+      }
+
+      #cal td.mt {
+        border-top: 4px solid var(--month);
+        border-top-left-radius: 2px;
+        border-top-right-radius: 2px;
+      }
+
+      .ranking {
+        padding-bottom: 20px;
+      }
+
+      .ranking .panel-head {
+        margin-bottom: 14px;
+      }
+
+      #best {
+        display: grid;
+        gap: 9px;
+        margin: 0;
+        padding: 0;
+        counter-reset: dates;
+        list-style: none;
+      }
+
+      #best li {
+        position: relative;
+        min-height: 72px;
+        padding: 13px 13px 13px 51px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: #fbfcfa;
+        counter-increment: dates;
+      }
+
+      #best li::before {
+        content: counter(dates);
+        position: absolute;
+        top: 13px;
+        left: 13px;
+        display: grid;
+        width: 26px;
+        height: 26px;
+        place-items: center;
+        border-radius: 8px;
+        color: #fff;
+        background: #3d5e4e;
+        font-size: 0.76rem;
+        font-weight: 800;
+      }
+
+      #best li:first-child {
+        border-color: #9fc9ae;
+        background: #f3faf5;
+      }
+
+      #best li > b {
+        display: block;
+        margin-bottom: 6px;
+        font-family: "Manrope", sans-serif;
+        font-size: 0.92rem;
+      }
+
+      #best li div {
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 0.76rem;
+        line-height: 1.35;
+      }
+
+      #best li .yes {
+        color: var(--yes-ink);
+      }
+
+      #best li .maybe {
+        color: var(--maybe-ink);
+      }
+
+      #best:empty::after {
+        content: "The best dates will appear as everyone votes.";
+        display: block;
+        padding: 28px 20px;
+        border: 1px dashed #cbd2cd;
+        border-radius: 13px;
+        color: var(--muted);
+        background: #fafbf9;
+        font-size: 0.86rem;
+        line-height: 1.5;
+        text-align: center;
+      }
+
+      @media (min-width: 900px) {
+        .workspace {
+          grid-template-columns: minmax(0, 1.75fr) minmax(280px, 0.75fr);
+        }
+
+        .ranking {
+          position: sticky;
+          top: 24px;
+        }
+      }
+
+      @media (max-width: 520px) {
+        .page {
+          padding-top: 24px;
+        }
+
+        .masthead {
+          margin-bottom: 22px;
+        }
+
+        .intro {
+          line-height: 1.5;
+        }
+
+        .identity {
+          margin-bottom: 15px;
+        }
+
+        #name {
+          height: 54px;
+        }
+
+        .panel {
+          border-radius: 17px;
+        }
+
+        .panel-head {
+          align-items: start;
+          margin-bottom: 11px;
+        }
+
+        .legend {
+          width: 100%;
+          justify-content: flex-start;
+        }
+
+        #cal {
+          border-spacing: 2px;
+        }
+
+        #cal td {
+          height: 54px;
+          padding: 7px 3px;
+          border-radius: 7px;
+        }
+
+        #cal td small {
+          margin-top: 6px;
+          letter-spacing: -0.02em;
+        }
+
+        #cal th:nth-child(6),
+        #cal td:nth-child(6) {
+          border-left-width: 2px;
+        }
+
+        #cal td.ml {
+          border-left-width: 3px;
+        }
+
+        #cal td.mt {
+          border-top-width: 3px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <p class="eyebrow">Meetup planner</p>
+        <h1>When can we meet?</h1>
+        <p class="intro">
+          Add your name, then tap each date to cycle through no, maybe, and yes.
+          Everyone’s picks update live.
+        </p>
+      </header>
+
+      <section class="identity" aria-labelledby="name-label">
+        <label id="name-label" for="name">First, tell everyone who you are</label>
+        <input id="name" placeholder="Your name" maxlength="50">
+      </section>
+
+      <div class="workspace">
+        <section class="panel calendar-panel" aria-labelledby="calendar-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="calendar-title">Choose your dates</h2>
+              <p class="hint">Tap a date more than once to change your answer.</p>
+            </div>
+            <ul class="legend" aria-label="Availability key">
+              <li><span class="swatch no"></span>No</li>
+              <li><span class="swatch maybe"></span>Maybe</li>
+              <li><span class="swatch yes"></span>Yes</li>
+            </ul>
+          </div>
+          <table id="cal"></table>
+        </section>
+
+        <aside class="panel ranking" aria-labelledby="best-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="best-title">Best dates</h2>
+              <p class="hint">The group’s top picks, ranked.</p>
+            </div>
+          </div>
+          <ol id="best"></ol>
+        </aside>
+      </div>
+    </main>
+
+    <script src="dist/main.js"></script>
+  </body>
 </html>
