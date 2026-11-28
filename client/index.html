@@ -5,7 +5,17 @@
 <title>Meetup planner</title>
 <style>
   table { border-collapse: collapse; }
-  td { width: 70px; height: 50px; border: 1px solid #fff; cursor: pointer; text-align: center; color: #000; }
+  body { font-family: sans-serif; }
+  #name { margin-bottom: 12px; padding: 4px; font-size: 16px; }
+  th, td { width: 70px; border: 2px solid #fff; text-align: center; }
+  th { font-weight: normal; color: #666; padding: 4px; }
+  td { height: 50px; cursor: pointer; color: #000; }
+  td small { color: #333; }
+  /* Order matters: later rules win when borders on the same cell have equal width. */
+  th:nth-child(6), td:nth-child(6) { border-left: 4px solid #999; }
+  td.ml { border-left: 4px solid #333; }
+  td.mt { border-top: 4px solid #333; }
+  .out { background: #eee; color: #aaa; cursor: default; }
   .v0 { background: #f66; } .v1 { background: #fa3; } .v2 { background: #6c6; }
 </style>
 </head>

@@ -40,15 +40,37 @@ function render(): void {
   const me = ensureUser(id);
   if (document.activeElement !== nameInput) nameInput.value = me.name;
   cal.innerHTML = "";
+  const head = cal.createTHead().insertRow();
+  for (const name of ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]) {
+    const th = document.createElement("th");
+    th.textContent = name;
+    head.appendChild(th);
+  }
+  const body = cal.createTBody();
+  const inWindow = new Set(days().map(iso));
+  // The grid runs from the Monday on or before today to the Sunday on or after the last day.
+  const t = new Date();
+  const offset = (t.getDay() + 6) % 7;
   let row: HTMLTableRowElement | null = null;
-  for (const [i, d] of days().entries()) {
-    if (i % 7 === 0) row = cal.insertRow();
+  for (let i = 0; i < Math.ceil((offset + 42) / 7) * 7; i++) {
+    const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() - offset + i);
+    if (i % 7 === 0) row = body.insertRow();
     const date = iso(d);
+    const cell = row!.insertCell();
+    const classes = [];
+    // Month boundaries: a line left of the 1st, and above every day whose week-earlier day is in the previous month.
+    if (d.getDate() === 1 && i % 7 !== 0) classes.push("ml");
+    if (d.getDate() <= 7 && i >= 7) classes.push("mt");
+    const label = d.getDate() === 1 || i === 0 ? `${d.getDate()} ${d.toLocaleString("en", { month: "short" })}` : `${d.getDate()}`;
+    if (!inWindow.has(date)) {
+      cell.className = [...classes, "out"].join(" ");
+      cell.textContent = label;
+      continue;
+    }
     const own = me.avail[date] ?? 0;
     const count = Object.values(model.users).filter((u) => (u.avail[date] ?? 0) > 0).length;
-    const cell = row!.insertCell();
-    cell.className = "v" + own;
-    cell.textContent = `${d.getDate()}/${d.getMonth() + 1} (${count})`;
+    cell.className = [...classes, "v" + own].join(" ");
+    cell.innerHTML = `<b>${label}</b><br><small>${count} can</small>`;
     cell.onclick = () => {
       if (state === "SYNCED") send({ type: "set_avail", date, value: (own + 1) % 3 });
     };
